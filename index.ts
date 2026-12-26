@@ -118,7 +118,7 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
 
       const userInfo = await userInfoResponse.json();
 
-      if (!userInfo.email) {
+      if (!userInfo.email && !userInfo.sub) {
         throw new Error("Email not found in user info");
       }
 
