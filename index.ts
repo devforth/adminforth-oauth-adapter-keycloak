@@ -122,6 +122,10 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
         throw new Error("Email not found in user info");
       }
 
+      if (userInfo.email && userInfo.email_verified !== true) {
+        console.warn(`The email of the Keycloak user ${userInfo.sub} is not verified in Keycloak, so it is not used to find or create the user`);
+      }
+
       return {
         provider: this.constructor.name, 
         subject: userInfo.sub,

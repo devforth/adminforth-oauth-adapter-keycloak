@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import AdminForthAdapterKeycloakOauth2 from '../index.js';
 
@@ -27,7 +27,12 @@ async function signIn(useOpenIdConnect: boolean, claims: Record<string, unknown>
   return adapter.getTokenFromCode('code', 'https://admin.example.com/oauth/callback');
 }
 
+beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -38,6 +43,7 @@ describe.each([
   it('is not returned until Keycloak verified it, as users can set any address on their own account', async () => {
     const userInfo = await signIn(useOpenIdConnect, { sub: 'user-1', email: 'admin@corp.com', email_verified: false });
 
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('user-1 is not verified in Keycloak'));
     expect(userInfo.email).toBeUndefined();
     expect(userInfo.subject).toBe('user-1');
   });
@@ -45,6 +51,7 @@ describe.each([
   it('is returned when it is verified', async () => {
     const userInfo = await signIn(useOpenIdConnect, { sub: 'user-1', email: 'admin@corp.com', email_verified: true });
 
+    expect(console.warn).not.toHaveBeenCalled();
     expect(userInfo.email).toBe('admin@corp.com');
   });
 });
