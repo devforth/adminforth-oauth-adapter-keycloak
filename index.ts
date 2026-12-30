@@ -96,7 +96,7 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
             algorithms: ["RS256"],
           });
 
-          if (typeof payload.email === 'string') {
+          if (typeof payload.email === 'string' && payload.email_verified === true) {
             return {
               provider: this.constructor.name,
               subject: payload.sub,
@@ -125,7 +125,8 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
       return {
         provider: this.constructor.name, 
         subject: userInfo.sub,
-        email: userInfo.email,
+        // users can set any address on their own account, so an unverified one must not match an existing user
+        email: userInfo.email_verified === true ? userInfo.email : undefined,
         fullName: userInfo.name,
         profilePictureUrl: userInfo.picture,
       };
