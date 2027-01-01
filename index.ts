@@ -50,12 +50,13 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
 
       this.clientID = options.clientID;
       this.clientSecret = options.clientSecret;
-      this.keycloakUrl = options.keycloakUrl;
+      this.keycloakUrl = String(options.keycloakUrl).replace(/\/+$/, '');
       this.realm = options.realm;
       this.useOpenIdConnect = (!!options.useOpenIdConnect || !!options.useOpenID) ?? true;
       this.name = options.name ?? "Keycloak";
       this.buttonIcon = options.buttonIcon;
-      this.issuer = `${this.keycloakUrl}/realms/${this.realm}`;
+      // Keycloak writes its address into the token in this normalized form, or as typed when it has a hostname of its own
+      this.issuer = new URL(`${this.keycloakUrl}/realms/${this.realm}/`).href.slice(0, -1);
       this.keycloakJWKS = createRemoteJWKSet(new URL(`${this.issuer}/protocol/openid-connect/certs`));
     }
   
@@ -79,6 +80,7 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
           redirect_uri,
           grant_type: 'authorization_code',
         }),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const tokenData = await tokenResponse.json();
@@ -91,9 +93,8 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
       if (this.useOpenIdConnect && tokenData.id_token) {
         try {
           const { payload } = await jwtVerify(tokenData.id_token, this.keycloakJWKS, {
-            issuer: this.issuer,
+            issuer: [this.issuer, `${this.keycloakUrl}/realms/${this.realm}`],
             audience: this.clientID,
-            algorithms: ["RS256"],
           });
 
           if (typeof payload.email === 'string' && payload.email_verified === true) {
@@ -114,6 +115,7 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
       const userInfoResponse = await fetch(`${this.keycloakUrl}/realms/${this.realm}/protocol/openid-connect/userinfo`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(15_000),
       });
 
       const userInfo = await userInfoResponse.json();
