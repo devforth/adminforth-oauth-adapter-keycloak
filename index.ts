@@ -118,6 +118,12 @@ export default class AdminForthAdapterKeycloakOauth2 implements OAuth2Adapter {
         signal: AbortSignal.timeout(15_000),
       });
 
+      if (!userInfoResponse.ok) {
+        // depending on the version, the reason is in the body or only in this header
+        console.error('User info error:', userInfoResponse.status, userInfoResponse.headers.get('www-authenticate'), await userInfoResponse.text());
+        throw new Error(`Keycloak refused the user info request with status ${userInfoResponse.status}`);
+      }
+
       const userInfo = await userInfoResponse.json();
 
       if (!userInfo.email && !userInfo.sub) {
